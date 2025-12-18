@@ -3,30 +3,26 @@ import React from "react";
 interface ReferencesUIProps {
   title: string;
   references: string;
-  fontFamily: string;
   titleSize: number;
   bodySize: number;
   lineSpacing: number;
   setTitle: (v: string) => void;
   setReferences: (v: string) => void;
-  setFontFamily: (v: string) => void;
   setTitleSize: (v: number) => void;
   setBodySize: (v: number) => void;
   setLineSpacing: (v: number) => void;
   generateDocx: () => void;
-  onMerge: () => void;
+  onMerge?: () => void;
 }
 
 const ReferencesUI: React.FC<ReferencesUIProps> = ({
   title,
   references,
-  fontFamily,
   titleSize,
   bodySize,
   lineSpacing,
   setTitle,
   setReferences,
-  setFontFamily,
   setTitleSize,
   setBodySize,
   setLineSpacing,
@@ -54,19 +50,6 @@ const ReferencesUI: React.FC<ReferencesUIProps> = ({
       />
 
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div>
-          <label className="block mb-2 font-semibold">Font Family</label>
-          <select
-            className="w-full border p-2 rounded"
-            value={fontFamily}
-            onChange={(e) => setFontFamily(e.target.value)}
-          >
-            <option>Times New Roman</option>
-            <option>Arial</option>
-            <option>Calibri</option>
-            <option>Georgia</option>
-          </select>
-        </div>
 
         <div>
           <label className="block mb-2 font-semibold">Title Size</label>

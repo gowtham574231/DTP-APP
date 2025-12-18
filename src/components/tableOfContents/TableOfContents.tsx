@@ -11,14 +11,17 @@ import {
   WidthType,
   BorderStyle,
 } from "docx";
+import { useMerge } from "../../context/MergeContext";
+import { useFont } from "../../context/FontContext";
 import { saveAs } from "file-saver";
-import { Trash2 } from "lucide-react";
+import { Trash2, GitMerge } from "lucide-react"; // Added GitMerge icon
 import {
   DragDropContext,
   Droppable,
   Draggable,
   DropResult,
 } from "@hello-pangea/dnd";
+import { useNavigate } from "react-router-dom"; // Assumes you are using react-router
 
 interface TOCItem {
   title: string;
@@ -26,6 +29,9 @@ interface TOCItem {
 }
 
 const TableOfContents: React.FC = () => {
+  const { fontFamily } = useFont();
+  const navigate = useNavigate();
+  const { addSection } = useMerge();
   const [contents, setContents] = useState<TOCItem[]>([
     { title: "INTRODUCTION", page: "" },
     { title: "OBJECTIVES", page: "" },
@@ -66,6 +72,16 @@ const TableOfContents: React.FC = () => {
     setContents(items);
   };
 
+  const handleMerge = () => {
+  addSection({
+    title: "TABLE OF CONTENTS",
+    paragraphs: contents.map(c => `${c.title} ${c.page}`).join("\n"),
+  });
+
+  navigate("/merged");
+};
+
+
   // Export to Word
   const handleDownloadWord = async () => {
     const headerRow = new TableRow({
@@ -81,7 +97,7 @@ const TableOfContents: React.FC = () => {
                 new TextRun({
                   text: "SI NO",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -99,7 +115,7 @@ const TableOfContents: React.FC = () => {
                 new TextRun({
                   text: "CONTENTS",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -117,7 +133,7 @@ const TableOfContents: React.FC = () => {
                 new TextRun({
                   text: "PAGE NO",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -142,7 +158,7 @@ const TableOfContents: React.FC = () => {
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 spacing: { before: 160, line: 480 },
-                children: [new TextRun({ text: `${i + 1}`, font: "Times New Roman", size: 24 })],
+                children: [new TextRun({ text: `${i + 1}`, font: fontFamily, size: 24 })],
               }),
             ],
           }),
@@ -158,7 +174,7 @@ const TableOfContents: React.FC = () => {
               new Paragraph({
                 alignment: AlignmentType.LEFT,
                 spacing: { before: 160, line: 480 },
-                children: [new TextRun({ text: item.title, font: "Times New Roman", size: 24 })],
+                children: [new TextRun({ text: item.title, font: fontFamily, size: 24 })],
               }),
             ],
           }),
@@ -174,7 +190,7 @@ const TableOfContents: React.FC = () => {
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 spacing: { before: 160, line: 480 },
-                children: [new TextRun({ text: item.page || "", font: "Times New Roman", size: 24 })],
+                children: [new TextRun({ text: item.page || "", font: fontFamily, size: 24 })],
               }),
             ],
           }),
@@ -193,12 +209,12 @@ const TableOfContents: React.FC = () => {
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before: 240, line: 480 },
+              spacing: { before: 0,after:160 ,line: 480 },
               children: [
                 new TextRun({
                   text: "TABLE OF CONTENTS",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 28,
                 }),
               ],
@@ -253,7 +269,7 @@ const TableOfContents: React.FC = () => {
                             type="text"
                             value={item.title}
                             onChange={(e) => handleEdit(i, "title", e.target.value)}
-                            className="w-full outline-none uppercase"
+                            className="w-full outline-none uppercase bg-transparent"
                           />
                         </td>
                         <td className="border border-gray-400 px-3 py-2 text-center">
@@ -261,7 +277,7 @@ const TableOfContents: React.FC = () => {
                             type="text"
                             value={item.page}
                             onChange={(e) => handleEdit(i, "page", e.target.value)}
-                            className="w-16 text-center outline-none"
+                            className="w-16 text-center outline-none bg-transparent"
                           />
                         </td>
                         <td className="border border-gray-400 px-3 py-2 text-center">
@@ -283,17 +299,26 @@ const TableOfContents: React.FC = () => {
         </Droppable>
       </DragDropContext>
 
-      <div className="flex justify-center gap-4">
+      <div className="flex justify-center gap-4 flex-wrap">
         <button
           onClick={handleAdd}
-          className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all"
+          className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all font-bold shadow-sm"
         >
           + Add Row
         </button>
 
+        {/* THE NEW MERGE BUTTON */}
+        <button
+          onClick={handleMerge}
+          className="px-6 py-2 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition-all flex items-center gap-2 font-bold"
+        >
+          <GitMerge size={18} />
+          MERGE
+        </button>
+
         <button
           onClick={handleDownloadWord}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all"
+          className="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all font-bold"
         >
           Download Word
         </button>

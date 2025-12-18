@@ -4,30 +4,26 @@ import React from "react";
 interface SummaryUIProps {
   title: string;
   paragraphs: string;
-  fontFamily: string;
   titleSize: number;
   bodySize: number;
   lineSpacing: number;
   setTitle: (v: string) => void;
   setParagraphs: (v: string) => void;
-  setFontFamily: (v: string) => void;
   setTitleSize: (v: number) => void;
   setBodySize: (v: number) => void;
   setLineSpacing: (v: number) => void;
   generateDocx: () => void;
-  onMerge: () => void; // ✅ ensure this line exists
+  onMerge?: () => void; // ✅ ensure this line exists
 }
 
 const SummaryUI: React.FC<SummaryUIProps> = ({
   title,
   paragraphs,
-  fontFamily,
   titleSize,
   bodySize,
   lineSpacing,
   setTitle,
   setParagraphs,
-  setFontFamily,
   setTitleSize,
   setBodySize,
   setLineSpacing,
@@ -58,19 +54,6 @@ const SummaryUI: React.FC<SummaryUIProps> = ({
 
       {/* Controls */}
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div>
-          <label className="block mb-2 font-semibold">Font Family</label>
-          <select
-            className="w-full border p-2 rounded"
-            value={fontFamily}
-            onChange={(e) => setFontFamily(e.target.value)}
-          >
-            <option>Times New Roman</option>
-            <option>Arial</option>
-            <option>Calibri</option>
-            <option>Georgia</option>
-          </select>
-        </div>
 
         <div>
           <label className="block mb-2 font-semibold">Title Size</label>

@@ -1,22 +1,23 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMerge } from "../../context/MergeContext";
 import { Document, Packer, Paragraph, TextRun, AlignmentType } from "docx";
 import { saveAs } from "file-saver";
 import DiscussionUI from "./DiscussionUI";
+import { useMerge } from "../../context/MergeContext";
+import { useFont } from "../../context/FontContext";
 
 const Discussion: React.FC = () => {
+  const { fontFamily } = useFont();
   const [title, setTitle] = useState("DISCUSSION");
   const [paragraphs, setParagraphs] = useState("");
-  const [fontFamily, setFontFamily] = useState("Times New Roman");
   const [titleSize, setTitleSize] = useState(14);
   const [bodySize, setBodySize] = useState(12);
   const [lineSpacing, setLineSpacing] = useState(2.0);
 
-  const { addSection } = useMerge();
   const navigate = useNavigate();
+  const { addSection } = useMerge();
 
-  // 🟦 Generate Word File
+  // Generate standalone Word file
   const handleGenerate = async () => {
     if (!paragraphs.trim()) {
       alert("Please enter some content before generating!");
@@ -35,7 +36,7 @@ const Discussion: React.FC = () => {
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before: 0, line: 2.0 * 240, after: 160 },
+              spacing: { before: 0, line: lineSpacing * 240, after: 160 },
               children: [
                 new TextRun({
                   text: title.toUpperCase(),
@@ -52,7 +53,7 @@ const Discussion: React.FC = () => {
                 (p) =>
                   new Paragraph({
                     alignment: AlignmentType.JUSTIFIED,
-                    spacing: { after: 160, line: 2.0 * 240 },
+                    spacing: { after: 160, line: lineSpacing * 240 },
                     indent: { firstLine: 720 },
                     children: [
                       new TextRun({
@@ -72,7 +73,7 @@ const Discussion: React.FC = () => {
     saveAs(blob, `${title.replace(/\s+/g, "_")}.docx`);
   };
 
-  // 🟩 Merge into global list
+  // Merge this discussion section into global merged list
   const handleMerge = () => {
     if (!paragraphs.trim()) {
       alert("Please add some content before merging!");
@@ -98,7 +99,6 @@ const Discussion: React.FC = () => {
       paragraphs={paragraphs}
       setParagraphs={setParagraphs}
       fontFamily={fontFamily}
-      setFontFamily={setFontFamily}
       titleSize={titleSize}
       setTitleSize={setTitleSize}
       bodySize={bodySize}
@@ -106,7 +106,7 @@ const Discussion: React.FC = () => {
       lineSpacing={lineSpacing}
       setLineSpacing={setLineSpacing}
       onGenerate={handleGenerate}
-      onMerge={handleMerge}
+      onMerge={handleMerge} // Added merge button
     />
   );
 };

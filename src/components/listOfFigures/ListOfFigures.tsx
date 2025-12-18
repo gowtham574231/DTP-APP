@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Document,
   Packer,
@@ -12,6 +12,9 @@ import {
   BorderStyle,
 } from "docx";
 import { saveAs } from "file-saver";
+import { useMerge } from "../../context/MergeContext"; // ✅ adjust path if your folder differs
+import { useNavigate } from "react-router-dom";
+import { useFont } from "../../context/FontContext"; // ✅ import font context
 
 interface FigureItem {
   number: string;
@@ -24,6 +27,33 @@ interface ListOfFiguresProps {
 }
 
 const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
+  const { fontFamily } = useFont(); // ✅ get fontFamily from context
+  const Navigate = useNavigate();
+  const { addSection } = useMerge();
+  const [startNumber, setStartNumber] = useState<number>(1); // ✅ new input field state
+
+  /** ✅ Add this List of Figures section to global mergedSections */
+  const handleAddToMerge = () => {
+    if (!figures || figures.length === 0) {
+      alert("No figures to merge.");
+      return;
+    }
+
+    const updatedFigures = figures.map((f, i) => ({
+      ...f,
+      number: String(startNumber + i),
+    }));
+
+    addSection({
+      title: "List of Figures",
+      figures: updatedFigures,
+      startNumber, // ✅ now passing start number for merge
+    });
+
+    Navigate("/merged");
+  };
+
+  /** ✅ Export only this section as standalone DOCX */
   const handleDownloadWord = async () => {
     if (!figures || figures.length === 0) {
       alert("No figures to export.");
@@ -34,22 +64,16 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
     const headerRow = new TableRow({
       children: [
         new TableCell({
-           margins: {
-              top: 0,
-                bottom: 0,
-                left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-                right: 100,
-            },
           width: { size: 20, type: WidthType.PERCENTAGE },
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before: 160, line: 480 }, // 8pt before, 2.0 line spacing
+              spacing: { before: 160, line: 480 },
               children: [
                 new TextRun({
                   text: "FIGURE NO",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -57,12 +81,6 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
           ],
         }),
         new TableCell({
-           margins: {
-            top: 0,
-            bottom: 0,
-            left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-            right: 100,
-          },
           width: { size: 60, type: WidthType.PERCENTAGE },
           children: [
             new Paragraph({
@@ -72,7 +90,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
                 new TextRun({
                   text: "TITLE",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -80,7 +98,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
           ],
         }),
         new TableCell({
-          width: { size: 20, type: WidthType.PERCENTAGE },
+          width: { size: 16, type: WidthType.PERCENTAGE },
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
@@ -89,7 +107,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
                 new TextRun({
                   text: "PAGE NO",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -100,30 +118,26 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
     });
 
     // --- Data rows ---
+    const borders = {
+      top: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
+      bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
+      left: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
+      right: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
+    };
+
     const dataRows = figures.map((f, i) =>
       new TableRow({
         children: [
           new TableCell({
-             margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
-            borders: {
-              top: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              left: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              right: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-            },
+            borders,
             children: [
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 spacing: { before: 160, line: 480 },
                 children: [
                   new TextRun({
-                    text: `${i + 1}`,
-                    font: "Times New Roman",
+                    text: `${startNumber + i}`, // ✅ uses input value
+                    font: fontFamily,
                     size: 24,
                   }),
                 ],
@@ -131,18 +145,8 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
             ],
           }),
           new TableCell({
-             margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
-            borders: {
-              top: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              left: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              right: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-            },
+            borders,
+            margins:{ left: 100, right: 100 },
             children: [
               new Paragraph({
                 alignment: AlignmentType.LEFT,
@@ -150,7 +154,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
                 children: [
                   new TextRun({
                     text: f.caption.replace(/^Figure\s*\d+:?\s*/i, ""),
-                    font: "Times New Roman",
+                    font: fontFamily,
                     size: 24,
                   }),
                 ],
@@ -158,18 +162,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
             ],
           }),
           new TableCell({
-             margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
-            borders: {
-              top: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              left: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-              right: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
-            },
+            borders,
             children: [
               new Paragraph({
                 alignment: AlignmentType.CENTER,
@@ -177,7 +170,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
                 children: [
                   new TextRun({
                     text: f.page || "",
-                    font: "Times New Roman",
+                    font: fontFamily,
                     size: 24,
                   }),
                 ],
@@ -195,7 +188,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
           properties: {
             page: {
               margin: {
-                top: 1440, // 2.54 cm
+                top: 1440,
                 right: 1440,
                 bottom: 1440,
                 left: 2160, // 3.81 cm
@@ -210,7 +203,7 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
                 new TextRun({
                   text: "LIST OF FIGURES",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 28,
                 }),
               ],
@@ -230,7 +223,23 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
 
   return (
     <div className="p-6 font-[Times_New_Roman]">
-      <h2 className="text-2xl font-semibold mb-4 uppercase text-center">List of Figures</h2>
+      <h2 className="text-2xl font-semibold mb-4 uppercase text-center">
+        List of Figures
+      </h2>
+
+      {/* ✅ Input field for custom start number */}
+      <div className="flex justify-center items-center gap-3 mb-6">
+        <label className="font-semibold text-lg text-gray-800">
+          Start Figure Number From:
+        </label>
+        <input
+          type="number"
+          min="1"
+          value={startNumber}
+          onChange={(e) => setStartNumber(Number(e.target.value))}
+          className="border border-gray-400 rounded-md px-3 py-2 w-28 text-center text-gray-900 focus:ring-2 focus:ring-blue-400 outline-none"
+        />
+      </div>
 
       <table className="w-full border border-gray-400 border-collapse mb-6">
         <thead className="bg-gray-200">
@@ -238,7 +247,9 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
             <th className="border border-gray-400 px-3 py-2 text-center">
               FIGURE NO
             </th>
-            <th className="border border-gray-400 px-3 py-2 text-center">TITLE</th>
+            <th className="border border-gray-400 px-3 py-2 text-center">
+              TITLE
+            </th>
             <th className="border border-gray-400 px-3 py-2 text-center">
               PAGE NO
             </th>
@@ -249,12 +260,14 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
             figures.map((f, i) => (
               <tr key={i}>
                 <td className="border border-gray-400 px-3 py-2 text-center">
-                  {i + 1}
+                  {startNumber + i}
                 </td>
                 <td className="border border-gray-400 px-3 py-2">
                   {f.caption.replace(/^Figure\s*\d+:?\s*/i, "")}
-                  </td>
-                <td className="border border-gray-400 px-3 py-2">{f.page}</td>
+                </td>
+                <td className="border border-gray-400 px-3 py-2 text-center">
+                  {f.page}
+                </td>
               </tr>
             ))
           ) : (
@@ -270,16 +283,21 @@ const ListOfFigures: React.FC<ListOfFiguresProps> = ({ figures }) => {
         </tbody>
       </table>
 
-      {figures.length > 0 && (
-        <div className="flex justify-center">
-          <button
-            onClick={handleDownloadWord}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all"
-          >
-            Download Word
-          </button>
-        </div>
-      )}
+      <div className="flex justify-center gap-4">
+        <button
+          onClick={handleDownloadWord}
+          className="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all"
+        >
+          Download Word
+        </button>
+
+        <button
+          onClick={handleAddToMerge}
+          className="px-6 py-2 bg-green-600 text-white rounded-lg shadow-md hover:bg-green-700 transition-all"
+        >
+          Add to Merge
+        </button>
+      </div>
     </div>
   );
 };

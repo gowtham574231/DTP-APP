@@ -1,97 +1,222 @@
+// src/components/merged/Merged.tsx
 import React from "react";
 import { useMerge } from "../../context/MergeContext";
-import { Document, Packer, Paragraph, TextRun, AlignmentType } from "docx";
+import MergedUI from "./MergedUI";
+import {
+  Document,
+  Packer,
+  Paragraph,
+  PageBreak,
+  AlignmentType,
+  LevelFormat,
+  Table,
+} from "docx";
 import { saveAs } from "file-saver";
-import MergedUI from "./MergedUI"; // ✅ clean separate UI
+
+// Section builders
+import { MergeIntroduction } from "./sections/MergeIntroduction";
+import { MergeDiscussion } from "./sections/MergeDiscussion";
+import { MergeConclusion } from "./sections/MergeConclusion";
+import { MergeSummary } from "./sections/MergeSummary";
+import { MergeListOfTables } from "./sections/Tables/MergeListOfTables";
+import { MergeAimsAndObjectives } from "./sections/MergeAimsAndObjectives";
+import { MergeTableOfContents } from "./sections/Tables/MergeTableOfContents";
+import { MergeListOfFigures } from "./sections/Tables/MergeListOfFigures";
+import { MergeCopyright } from "./sections/Certificates/MergeCopyright";
+import { MergeDeclarationByCandidate } from "./sections/Certificates/MergeDeclarationByCandidate";
+import { MergeDeclarationByGuide } from "./sections/Certificates/MergeDeclarationByGuide";
+import { MergeHODAndPrincipal } from "./sections/Certificates/MergeHODAndPrincipal";
+import { MergeListOfAbbreviations } from "./sections/Tables/MergeListOfAbbreviations";
+import { useFont } from "../../context/FontContext";
+
+// ✅ UNIVERSITY REQUIRED ORDER (SOURCE OF TRUTH)
+const SECTION_ORDER = [
+  "DECLARATION BY THE CANDIDATE",
+  "CERTIFICATE BY THE GUIDE",
+  "ENDORSEMENT BY HOD",
+  "PRINCIPAL OF THE INSTITUTION",
+  "COPYRIGHT",
+  "LIST OF ABBREVIATIONS",
+  "TABLE OF CONTENTS",
+  "LIST OF TABLES",
+  "LIST OF FIGURES",
+  "INTRODUCTION",
+  "OBJECTIVES",
+  "DISCUSSION",
+  "CONCLUSION",
+  "SUMMARY",
+];
+
+// ✅ MAP UI TITLES → ORDER KEYS
+const TITLE_MAP: Record<string, string> = {
+  "DECLARATION BY THE CANDIDATE": "DECLARATION BY THE CANDIDATE",
+
+  "DECLARATION BY THE GUIDE": "CERTIFICATE BY THE GUIDE",
+  "CERTIFICATE BY THE GUIDE": "CERTIFICATE BY THE GUIDE",
+
+  "ENDORSEMENT BY HOD & PRINCIPAL": "ENDORSEMENT BY HOD",
+  "ENDORSEMENT BY HOD": "ENDORSEMENT BY HOD",
+
+  "PRINCIPAL OF THE INSTITUTION": "PRINCIPAL OF THE INSTITUTION",
+
+  "COPYRIGHT": "COPYRIGHT",
+  "LIST OF ABBREVIATIONS": "LIST OF ABBREVIATIONS",
+  "TABLE OF CONTENTS": "TABLE OF CONTENTS",
+  "LIST OF TABLES": "LIST OF TABLES",
+  "LIST OF FIGURES": "LIST OF FIGURES",
+
+  "INTRODUCTION": "INTRODUCTION",
+  "OBJECTIVES": "OBJECTIVES",
+  "AIMS AND OBJECTIVES": "OBJECTIVES",
+
+  "DISCUSSION": "DISCUSSION",
+  "CONCLUSION": "CONCLUSION",
+  "SUMMARY": "SUMMARY",
+};
+
+const normalize = (title?: string) =>
+  title?.toUpperCase().replace(/\s+/g, " ").trim() || "";
+
+const getOrderKey = (title?: string) => {
+  const t = normalize(title);
+  return TITLE_MAP[t] || t;
+};
+
+const sortSections = (sections: any[]) =>
+  [...sections].sort((a, b) => {
+    const aIndex = SECTION_ORDER.indexOf(getOrderKey(a.title));
+    const bIndex = SECTION_ORDER.indexOf(getOrderKey(b.title));
+    return (aIndex === -1 ? 999 : aIndex) - (bIndex === -1 ? 999 : bIndex);
+  });
 
 const Merged: React.FC = () => {
-  const { mergedSections, clearAll, deleteSection, reorderSections } = useMerge();
+  const { fontFamily } = useFont();
+  const { mergedSections, clearAll, deleteSection, reorderSections } =
+    useMerge();
 
-  // 🟩 Drag and drop reorder handler
-  const handleDragEnd = (result: any) => {
-    if (!result.destination) return;
-    reorderSections(result.source.index, result.destination.index);
-  };
+  // ✅ SORT FOR UI + DOWNLOAD
+  const orderedSections = sortSections(mergedSections);
 
-  // 🟩 Generate merged Word file
-  const generateMergedDocx = async () => {
-    if (mergedSections.length === 0) {
-      alert("No sections added yet!");
+  const onGenerate = async () => {
+    if (!orderedSections.length) {
+      alert("No sections added yet.");
       return;
     }
 
-    const children: Paragraph[] = [];
+    const children: (Paragraph | Table)[] = [];
 
-    mergedSections.forEach((data, index) => {
-      if (!data) return;
+    orderedSections.forEach((section, idx) => {
+      let built: (Paragraph | Table | PageBreak)[] = [];
 
-      const spacingValue =
-        data.lineSpacing && !isNaN(data.lineSpacing) ? data.lineSpacing : 2.0;
+      switch (getOrderKey(section.title)) {
+        case "DECLARATION BY THE CANDIDATE":
+          built = MergeDeclarationByCandidate(section,fontFamily);
+          break;
 
-      // ✅ Add a page break between sections (except first)
-      if (index > 0) {
-        children.push(new Paragraph({ pageBreakBefore: true }));
+        case "CERTIFICATE BY THE GUIDE":
+          built = MergeDeclarationByGuide(section,fontFamily);
+          break;
+
+        case "ENDORSEMENT BY HOD":
+        case "PRINCIPAL OF THE INSTITUTION":
+          built = MergeHODAndPrincipal(section,fontFamily);
+          break;
+
+        case "COPYRIGHT":
+          built = MergeCopyright(section,fontFamily);
+          break;
+
+        case "LIST OF ABBREVIATIONS":
+          built = MergeListOfAbbreviations(section,fontFamily);
+          break;
+
+        case "TABLE OF CONTENTS":
+          built = MergeTableOfContents(section,fontFamily);
+          break;
+
+        case "LIST OF TABLES":
+          built = MergeListOfTables(
+            (section as any).tables || [],
+            fontFamily,
+            (section as any).startNumber || 1
+          );
+          break;
+
+        case "LIST OF FIGURES":
+          built = MergeListOfFigures(
+            fontFamily,
+            (section as any).figures || [],
+            (section as any).startNumber || 1,
+          );
+          break;
+
+        case "INTRODUCTION":
+          built = MergeIntroduction(section,fontFamily);
+          break;
+
+        case "OBJECTIVES":
+          built = MergeAimsAndObjectives(section,fontFamily);
+          break;
+
+        case "DISCUSSION":
+          built = MergeDiscussion(section,fontFamily);
+          break;
+
+        case "CONCLUSION":
+          built = MergeConclusion(section,fontFamily);
+          break;
+
+        case "SUMMARY":
+          built = MergeSummary(section,fontFamily);
+          break;
       }
 
-      // ✅ Add section title
-      if (data.title && data.title.trim()) {
-        children.push(
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 0, line: spacingValue * 240, after: 200 },
-            children: [
-              new TextRun({
-                text: data.title.toUpperCase(),
-                bold: true,
-                size: (data.titleSize || 14) * 2,
-                font: data.fontFamily || "Times New Roman",
-              }),
-            ],
-          })
-        );
-      }
+      built.forEach((el) => {
+        if (!el) return;
+        if (el instanceof PageBreak) {
+          children.push(new Paragraph({ children: [el] }));
+        } else {
+          children.push(el);
+        }
+      });
 
-      // ✅ Preserve pre-formatted paragraphs if available
-      if (data.structuredParagraphs && data.structuredParagraphs.length > 0) {
-        data.structuredParagraphs.forEach((p: Paragraph) => children.push(p));
-        return;
-      }
-
-      // ✅ Fallback — split plain text paragraphs with spacing and formatting
-      if (data.paragraphs && typeof data.paragraphs === "string") {
-        data.paragraphs
-          .split(/\r?\n\s*\r?\n|[\r\n]+/)
-          .filter((p: string) => p.trim() !== "")
-          .forEach((p: string) => {
-            children.push(
-              new Paragraph({
-                alignment: AlignmentType.JUSTIFIED,
-                spacing: { before: 0, after: 160, line: spacingValue * 240 }, // 8pt after
-                indent: { firstLine: 720 },
-                children: [
-                  new TextRun({
-                    text: p.trim(),
-                    size: (data.bodySize || 12) * 2,
-                    font: data.fontFamily || "Times New Roman",
-                  }),
-                ],
-              })
-            );
-          });
-      } else {
-        // Empty fallback paragraph
-        children.push(new Paragraph({ spacing: { after: 200 } }));
+      if (idx < orderedSections.length - 1) {
+        children.push(new Paragraph({ children: [new PageBreak()] }));
       }
     });
 
-    // ✅ Build the final DOCX
     const doc = new Document({
+      numbering: {
+        config: [
+          {
+            reference: "ref-numbering",
+            levels: [
+              {
+                level: 0,
+                format: LevelFormat.DECIMAL,
+                text: "%1.",
+                alignment: AlignmentType.LEFT,
+                style: {
+                  paragraph: {
+                    indent: { left: 720, hanging: 360 },
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      },
       sections: [
         {
           properties: {
             page: {
               size: { width: 11907, height: 16839 },
-              margin: { top: 1440, right: 1440, bottom: 1440, left: 2160 },
+              margin: {
+                top: 1440,
+                right: 1440,
+                bottom: 1440,
+                left: 2160,
+              },
             },
           },
           children,
@@ -103,14 +228,13 @@ const Merged: React.FC = () => {
     saveAs(blob, "Merged_Report.docx");
   };
 
-  // ✅ Render the UI
   return (
     <MergedUI
-      sections={mergedSections}
-      onDelete={deleteSection}
-      onDragEnd={handleDragEnd}
-      onGenerate={generateMergedDocx}
+      onGenerate={onGenerate}
       onClear={clearAll}
+      mergedSections={orderedSections}
+      deleteSection={deleteSection}
+      reorderSections={reorderSections}
     />
   );
 };

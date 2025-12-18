@@ -1,24 +1,24 @@
-// src/components/conclusion/Conclusion.tsx
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useMerge } from "../../context/MergeContext"; // ✅ added
 import { Document, Packer, Paragraph, TextRun, AlignmentType } from "docx";
 import { saveAs } from "file-saver";
 import ConclusionUI from "./ConclusionUI";
+import { useNavigate } from "react-router-dom";
+import { useMerge } from "../../context/MergeContext";
+import { useFont } from "../../context/FontContext";
 
 const Conclusion: React.FC = () => {
+  const { fontFamily } = useFont();
   const [title, setTitle] = useState("CONCLUSION");
   const [paragraphs, setParagraphs] = useState("");
-  const [fontFamily, setFontFamily] = useState("Times New Roman");
   const [titleSize, setTitleSize] = useState(14);
   const [bodySize, setBodySize] = useState(12);
   const [lineSpacing, setLineSpacing] = useState(2.0);
 
-  const { addSection } = useMerge(); // ✅ use global merge context
   const navigate = useNavigate();
+  const { addSection } = useMerge();
 
-  // 🟩 Generate Word File
-  const generateDocx = async () => {
+  // Generate standalone Word file
+  const handleGenerate = async () => {
     if (!paragraphs.trim()) {
       alert("Please enter some content before generating!");
       return;
@@ -36,7 +36,7 @@ const Conclusion: React.FC = () => {
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before: 0, line: 2.0 * 240, after: 160 },
+              spacing: { before: 0, line: lineSpacing * 240, after: 160 },
               children: [
                 new TextRun({
                   text: title,
@@ -53,7 +53,7 @@ const Conclusion: React.FC = () => {
                 (p) =>
                   new Paragraph({
                     alignment: AlignmentType.JUSTIFIED,
-                    spacing: { after: 160, line: 2.0 * 240 },
+                    spacing: { after: 160, line: lineSpacing * 240 },
                     indent: { firstLine: 720 },
                     children: [
                       new TextRun({
@@ -73,7 +73,7 @@ const Conclusion: React.FC = () => {
     saveAs(blob, `${title.replace(/\s+/g, "_")}.docx`);
   };
 
-  // 🟩 Merge into global merged list
+  // Merge this section into global merged list
   const handleMerge = () => {
     if (!paragraphs.trim()) {
       alert("Please add some content before merging!");
@@ -98,16 +98,14 @@ const Conclusion: React.FC = () => {
       setTitle={setTitle}
       paragraphs={paragraphs}
       setParagraphs={setParagraphs}
-      fontFamily={fontFamily}
-      setFontFamily={setFontFamily}
       titleSize={titleSize}
       setTitleSize={setTitleSize}
       bodySize={bodySize}
       setBodySize={setBodySize}
       lineSpacing={lineSpacing}
       setLineSpacing={setLineSpacing}
-      generateDocx={generateDocx}
-      onMerge={handleMerge} // ✅ same as other sections
+      generateDocx={handleGenerate} // Standalone Word
+      onMerge={handleMerge}          // Merge button
     />
   );
 };

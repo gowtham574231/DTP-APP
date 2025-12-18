@@ -1,22 +1,29 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMerge } from "../../context/MergeContext";
-import { Document, Packer, Paragraph, TextRun, AlignmentType, NumberFormat, LevelFormat } from "docx";
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  AlignmentType,
+  LevelFormat,
+} from "docx";
 import { saveAs } from "file-saver";
 import ReferencesUI from "./ReferencesUI";
+import { useMerge } from "../../context/MergeContext";
+import { useFont } from "../../context/FontContext";
 
 const References: React.FC = () => {
+  const { fontFamily } = useFont();
   const [title, setTitle] = useState("REFERENCES");
-  const [references, setReferences] = useState(""); // each line = one reference
-  const [fontFamily, setFontFamily] = useState("Times New Roman");
+  const [references, setReferences] = useState("");
   const [titleSize, setTitleSize] = useState(14);
   const [bodySize, setBodySize] = useState(12);
   const [lineSpacing, setLineSpacing] = useState(2.0);
 
-  const { addSection } = useMerge();
   const navigate = useNavigate();
+  const { addSection } = useMerge(); // ✅ use global merge
 
-  // 🟩 Generate numbered reference DOCX
   const generateDocx = async () => {
     if (!references.trim()) {
       alert("Please enter at least one reference!");
@@ -58,7 +65,6 @@ const References: React.FC = () => {
             },
           },
           children: [
-            // 🟪 Title
             new Paragraph({
               alignment: AlignmentType.CENTER,
               spacing: { before: 0, line: lineSpacing * 240, after: 160 },
@@ -71,23 +77,14 @@ const References: React.FC = () => {
                 }),
               ],
             }),
-
-            // 🟪 Numbered References
             ...lines.map(
               (ref) =>
                 new Paragraph({
-                  numbering: {
-                    reference: "ref-numbering",
-                    level: 0,
-                  },
+                  numbering: { reference: "ref-numbering", level: 0 },
                   alignment: AlignmentType.JUSTIFIED,
                   spacing: { after: 160, line: lineSpacing * 240 },
                   children: [
-                    new TextRun({
-                      text: ref,
-                      size: bodySize * 2,
-                      font: fontFamily,
-                    }),
+                    new TextRun({ text: ref, size: bodySize * 2, font: fontFamily }),
                   ],
                 })
             ),
@@ -100,17 +97,16 @@ const References: React.FC = () => {
     saveAs(blob, `${title.replace(/\s+/g, "_")}.docx`);
   };
 
-  // 🟩 Merge into global merged list
+  // ✅ Merge into global mergedSections
   const handleMerge = () => {
     if (!references.trim()) {
-      alert("Please add some references before merging!");
+      alert("Please add at least one reference to merge!");
       return;
     }
 
-    // Add section to global merge context
     addSection({
       title,
-      paragraphs: references, // we’ll split them as numbered later in merged
+      paragraphs: references,
       fontFamily,
       titleSize,
       bodySize,
@@ -126,8 +122,6 @@ const References: React.FC = () => {
       setTitle={setTitle}
       references={references}
       setReferences={setReferences}
-      fontFamily={fontFamily}
-      setFontFamily={setFontFamily}
       titleSize={titleSize}
       setTitleSize={setTitleSize}
       bodySize={bodySize}
@@ -135,9 +129,10 @@ const References: React.FC = () => {
       lineSpacing={lineSpacing}
       setLineSpacing={setLineSpacing}
       generateDocx={generateDocx}
-      onMerge={handleMerge}
+      onMerge={handleMerge} // ✅ Pass merge button
     />
   );
 };
 
 export default References;
+  

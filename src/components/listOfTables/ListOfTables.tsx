@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Document,
   Packer,
@@ -12,6 +12,9 @@ import {
   BorderStyle,
 } from "docx";
 import { saveAs } from "file-saver";
+import { useMerge } from "../../context/MergeContext";
+import { useFont } from "../../context/FontContext";
+import { useNavigate } from "react-router-dom";
 
 interface TableItem {
   number: string;
@@ -24,6 +27,33 @@ interface ListOfTablesProps {
 }
 
 const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
+  const navigate=useNavigate();
+  const { fontFamily } = useFont(); // ✅ get fontFamily from context
+  const { addSection } = useMerge();
+  const [startNumber, setStartNumber] = useState<number>(1); // ✅ added input field state
+
+  /** ✅ Add List of Tables section to merge */
+  const handleAddToMerge = () => {
+    if (!tables || tables.length === 0) {
+      alert("No tables to merge.");
+      return;
+    }
+
+    const updatedTables = tables.map((t, i) => ({
+      ...t,
+      number: String(startNumber + i),
+    }));
+
+    addSection({
+      title: "List of Tables",
+      tables: updatedTables,
+      startNumber, // ✅ pass start number too
+    });
+
+    navigate("/merged");
+  };
+
+  /** ✅ Download as Word file */
   const handleDownloadWord = async () => {
     if (!tables || tables.length === 0) {
       alert("No tables to export.");
@@ -34,22 +64,17 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
     const headerRow = new TableRow({
       children: [
         new TableCell({
-           margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
+          margins: { top: 0, bottom: 0, left: 100, right: 100 },
           width: { size: 20, type: WidthType.PERCENTAGE },
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-             spacing: { before: 160, line: 480 },
+              spacing: { before: 160, line: 480 },
               children: [
                 new TextRun({
                   text: "TABLE NO",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -57,12 +82,7 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
           ],
         }),
         new TableCell({
-           margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
+          margins: { top: 0, bottom: 0, left: 100, right: 100 },
           width: { size: 60, type: WidthType.PERCENTAGE },
           children: [
             new Paragraph({
@@ -72,7 +92,7 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
                 new TextRun({
                   text: "TITLE",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -80,12 +100,7 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
           ],
         }),
         new TableCell({
-           margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
+          margins: { top: 0, bottom: 0, left: 100, right: 100 },
           width: { size: 20, type: WidthType.PERCENTAGE },
           children: [
             new Paragraph({
@@ -95,7 +110,7 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
                 new TextRun({
                   text: "PAGE NO",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 24,
                 }),
               ],
@@ -105,17 +120,11 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
       ],
     });
 
-    // Table rows with plain numbers (1, 2, 3)
     const dataRows = tables.map((t, i) =>
       new TableRow({
         children: [
           new TableCell({
-             margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
+            margins: { top: 0, bottom: 0, left: 100, right: 100 },
             borders: {
               top: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
               bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
@@ -128,8 +137,8 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
                 spacing: { before: 160, line: 480 },
                 children: [
                   new TextRun({
-                    text: `${i + 1}`,
-                    font: "Times New Roman",
+                    text: `${startNumber + i}`, // ✅ uses the input field value
+                    font: fontFamily,
                     size: 24,
                   }),
                 ],
@@ -137,12 +146,7 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
             ],
           }),
           new TableCell({
-             margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
+            margins: { top: 0, bottom: 0, left: 100, right: 100 },
             borders: {
               top: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
               bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
@@ -155,8 +159,8 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
                 spacing: { before: 160, line: 480 },
                 children: [
                   new TextRun({
-                    text: t.title, // ✅ only the title, not all caps
-                    font: "Times New Roman",
+                    text: t.title,
+                    font: fontFamily,
                     size: 24,
                   }),
                 ],
@@ -164,12 +168,7 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
             ],
           }),
           new TableCell({
-             margins: {
-    top: 0,
-    bottom: 0,
-    left: 100, // ✅ reduce this if you want it tighter (e.g., 50)
-    right: 100,
-  },
+            margins: { top: 0, bottom: 0, left: 100, right: 100 },
             borders: {
               top: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
               bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000" },
@@ -183,7 +182,7 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
                 children: [
                   new TextRun({
                     text: t.page || "",
-                    font: "Times New Roman",
+                    font: fontFamily,
                     size: 24,
                   }),
                 ],
@@ -194,29 +193,28 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
       })
     );
 
-    // ✅ Create Word Document with heading in FULL CAPS
     const doc = new Document({
       sections: [
         {
           properties: {
             page: {
               margin: {
-                top: 1440, // 2.54 cm
-                right: 1440, // 2.54 cm
-                bottom: 1440, // 2.54 cm
-                left: 2160, // 3.81 cm
+                top: 1440,
+                right: 1440,
+                bottom: 1440,
+                left: 2160,
               },
             },
           },
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before:160,after: 400 },
+              spacing: { before: 160, after: 400 },
               children: [
                 new TextRun({
-                  text: "LIST OF TABLES", // ✅ FULL CAPS heading
+                  text: "LIST OF TABLES",
                   bold: true,
-                  font: "Times New Roman",
+                  font: fontFamily,
                   size: 28,
                 }),
               ],
@@ -236,7 +234,23 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
 
   return (
     <div className="p-6 font-[Times_New_Roman]">
-      <h2 className="text-2xl font-semibold mb-4 uppercase text-center">List of Tables</h2>
+      <h2 className="text-2xl font-semibold mb-4 uppercase text-center">
+        List of Tables
+      </h2>
+
+      {/* ✅ Input field for starting number */}
+      <div className="flex justify-center items-center gap-3 mb-6">
+        <label className="font-semibold text-lg text-gray-800">
+          Start Table Number From:
+        </label>
+        <input
+          type="number"
+          min="1"
+          value={startNumber}
+          onChange={(e) => setStartNumber(Number(e.target.value))}
+          className="border border-gray-400 rounded-md px-3 py-2 w-28 text-center text-gray-900 focus:ring-2 focus:ring-blue-400 outline-none"
+        />
+      </div>
 
       <table className="w-full border border-gray-400 border-collapse mb-6">
         <thead className="bg-gray-200">
@@ -244,7 +258,9 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
             <th className="border border-gray-400 px-3 py-2 text-center">
               TABLE NO
             </th>
-            <th className="border border-gray-400 px-3 py-2 text-left text-center">TITLE</th>
+            <th className="border border-gray-400 px-3 py-2 text-center">
+              TITLE
+            </th>
             <th className="border border-gray-400 px-3 py-2 text-center">
               PAGE NO
             </th>
@@ -255,10 +271,12 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
             tables.map((t, i) => (
               <tr key={i}>
                 <td className="border border-gray-400 px-3 py-2 text-center">
-                  {i + 1}
+                  {startNumber + i}
                 </td>
                 <td className="border border-gray-400 px-3 py-2">{t.title}</td>
-                <td className="border border-gray-400 px-3 py-2">{t.page}</td>
+                <td className="border border-gray-400 px-3 py-2 text-center">
+                  {t.page}
+                </td>
               </tr>
             ))
           ) : (
@@ -274,14 +292,20 @@ const ListOfTables: React.FC<ListOfTablesProps> = ({ tables }) => {
         </tbody>
       </table>
 
-      {/* ✅ Download Word button */}
       {tables.length > 0 && (
-        <div className="flex justify-center">
+        <div className="flex justify-center gap-4">
           <button
             onClick={handleDownloadWord}
             className="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all"
           >
             Download Word
+          </button>
+
+          <button
+            onClick={handleAddToMerge}
+            className="px-6 py-2 bg-green-600 text-white rounded-lg shadow-md hover:bg-green-700 transition-all"
+          >
+            Add to Merge
           </button>
         </div>
       )}

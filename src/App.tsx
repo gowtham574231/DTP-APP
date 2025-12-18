@@ -1,20 +1,30 @@
 import React, { useState } from "react";
 import Sidebar from "./components/sidebar/Sidebar";
 import { Routes, Route, useNavigate } from "react-router-dom";
+
 import Introduction from "./components/introduction/Introduction";
-import AimsAndObjectives from "./components/aims/AimsAndObjectives";
 import Discussion from "./components/discussion/Discussion";
 import Summary from "./components/summary/Summary";
 import Conclusion from "./components/conclusion/Conclusion";
 import References from "./components/references/References";
-import Merged from "./components/merged/Merged";
 import Results from "./components/results/Results";
+
 import ListOfTables from "./components/listOfTables/ListOfTables";
-import ListOfFigures from "./components/listOfFigures/ListOfFigures"; // ✅ added
+import ListOfFigures from "./components/listOfFigures/ListOfFigures";
 import TableOfContents from "./components/tableOfContents/TableOfContents";
+import ListOfAbbreviations from "./components/ListOfAbbreviations/ListOfAbbreviations";
 
+import DeclarationByCandidate from "./components/certificate/DeclarationByCandidate/DeclarationByCandidate";
+import DeclarationByGuide from "./components/certificate/DeclarationByGuide/DeclarationByGuide";
+import HODPrincipal from "./components/certificate/HOD&Principal/HOD&Principal";
+import Copyright from "./components/certificate/Copyright/Copyright";
 
-// ✅ Define interfaces
+import Merged from "./components/merged/Merged";
+import AimsAndObjectives from "./components/aims/AimsAndObjectives";
+
+import { CertificateProvider } from "./context/CertificateContext";
+import FontHeader from "./components/header/FontHeader";
+
 interface TableItem {
   number: string;
   title: string;
@@ -64,11 +74,26 @@ const App: React.FC = () => {
       case "List of Figures":
         navigate("/list-of-figures");
         break;
-      case "Merged":
-        navigate("/merged");
+      case "List of Abbreviations":
+        navigate("/list-of-abbreviations");
         break;
       case "Table of Contents":
         navigate("/table-of-contents");
+        break;
+      case "Decl by Candidate":
+        navigate("/declaration-by-candidate");
+        break;
+      case "Decl by Guide":
+        navigate("/decl-by-guide");
+        break;
+      case "HOD & Principal":
+        navigate("/hod-principal");
+        break;
+      case "Copyright":
+        navigate("/copyright");
+        break;
+      case "Merged":
+        navigate("/merged");
         break;
       default:
         break;
@@ -76,44 +101,79 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      <Sidebar active={activeFeature} onSelect={handleSelect} />
+    <CertificateProvider>
+      {/* ROOT LAYOUT */}
+      <div className="flex min-h-screen bg-gray-100">
+        {/* SIDEBAR */}
+        <Sidebar active={activeFeature} onSelect={handleSelect} />
 
-      <div className="flex-1 p-4 overflow-y-auto">
-        <Routes>
-          <Route path="/" element={<Introduction />} />
-          <Route path="/aims" element={<AimsAndObjectives />} />
-          <Route path="/discussion" element={<Discussion />} />
-          <Route path="/summary" element={<Summary />} />
-          <Route path="/conclusion" element={<Conclusion />} />
-          <Route path="/references" element={<References />} />
-          <Route path="/table-of-contents" element={<TableOfContents />} />
+        {/* RIGHT SIDE */}
+        <div className="flex-1 flex flex-col">
+          {/* HEADER */}
+          <div className="bg-white border-b px-4 py-2 flex justify-end">
+            <FontHeader />
+          </div>
 
-          {/* ✅ Results route now sends both table + figure data */}
-          <Route
-            path="/results"
-            element={
-              <Results
-                onTablesExtracted={setTableList}
-                onFiguresExtracted={setFigureList}
+          {/* MAIN CONTENT */}
+          <div className="flex-1 p-4 overflow-y-auto">
+            <Routes>
+              {/* Sections */}
+              <Route path="/" element={<Introduction />} />
+              <Route path="/discussion" element={<Discussion />} />
+              <Route path="/summary" element={<Summary />} />
+              <Route path="/conclusion" element={<Conclusion />} />
+              <Route path="/references" element={<References />} />
+              <Route path="/aims" element={<AimsAndObjectives />} />
+
+              {/* Certificates */}
+              <Route
+                path="/declaration-by-candidate"
+                element={<DeclarationByCandidate />}
               />
-            }
-          />
+              <Route
+                path="/decl-by-guide"
+                element={<DeclarationByGuide />}
+              />
+              <Route
+                path="/hod-principal"
+                element={<HODPrincipal />}
+              />
+              <Route path="/copyright" element={<Copyright />} />
 
-          {/* ✅ List of Tables and Figures */}
-          <Route
-            path="/list-of-tables"
-            element={<ListOfTables tables={tableList} />}
-          />
-          <Route
-            path="/list-of-figures"
-            element={<ListOfFigures figures={figureList} />}
-          />
+              {/* Lists */}
+              <Route
+                path="/results"
+                element={
+                  <Results
+                    onTablesExtracted={setTableList}
+                    onFiguresExtracted={setFigureList}
+                  />
+                }
+              />
+              <Route
+                path="/list-of-tables"
+                element={<ListOfTables tables={tableList} />}
+              />
+              <Route
+                path="/list-of-figures"
+                element={<ListOfFigures figures={figureList} />}
+              />
+              <Route
+                path="/list-of-abbreviations"
+                element={<ListOfAbbreviations />}
+              />
+              <Route
+                path="/table-of-contents"
+                element={<TableOfContents />}
+              />
 
-          <Route path="/merged" element={<Merged />} />
-        </Routes>
+              {/* Merged */}
+              <Route path="/merged" element={<Merged />} />
+            </Routes>
+          </div>
+        </div>
       </div>
-    </div>
+    </CertificateProvider>
   );
 };
 

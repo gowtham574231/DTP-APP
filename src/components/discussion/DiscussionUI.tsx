@@ -6,7 +6,6 @@ interface Props {
   paragraphs: string;
   setParagraphs: (v: string) => void;
   fontFamily: string;
-  setFontFamily: (v: string) => void;
   titleSize: number;
   setTitleSize: (v: number) => void;
   bodySize: number;
@@ -14,7 +13,7 @@ interface Props {
   lineSpacing: number;
   setLineSpacing: (v: number) => void;
   onGenerate: () => void;
-  onMerge: () => void;
+  onMerge?: () => void;
 }
 
 const DiscussionUI: React.FC<Props> = ({
@@ -23,7 +22,6 @@ const DiscussionUI: React.FC<Props> = ({
   paragraphs,
   setParagraphs,
   fontFamily,
-  setFontFamily,
   titleSize,
   setTitleSize,
   bodySize,
@@ -59,19 +57,6 @@ const DiscussionUI: React.FC<Props> = ({
 
       {/* Formatting Options */}
       <div className="grid grid-cols-2 gap-6 mb-6">
-        <div>
-          <label className="block mb-2 font-semibold text-gray-700">Font Family</label>
-          <select
-            className="w-full border p-3 rounded-lg focus:ring-2 focus:ring-yellow-400"
-            value={fontFamily}
-            onChange={(e) => setFontFamily(e.target.value)}
-          >
-            <option>Times New Roman</option>
-            <option>Arial</option>
-            <option>Calibri</option>
-            <option>Georgia</option>
-          </select>
-        </div>
 
         <div>
           <label className="block mb-2 font-semibold text-gray-700">Title Size</label>

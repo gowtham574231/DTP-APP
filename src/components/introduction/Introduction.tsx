@@ -1,29 +1,30 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMerge } from "../../context/MergeContext";
 import { Document, Packer, Paragraph, TextRun, AlignmentType } from "docx";
 import { saveAs } from "file-saver";
 import IntroductionUI from "./IntroductionUI";
+import { useMerge } from "../../context/MergeContext"; // ✅ use context
+import { useFont } from "../../context/FontContext"; // ✅ use font context
 
 const Introduction: React.FC = () => {
+  const { fontFamily } = useFont(); // ✅ get fontFamily from context
   const [title, setTitle] = useState("INTRODUCTION");
   const [paragraphs, setParagraphs] = useState("");
-  const [fontFamily, setFontFamily] = useState("Times New Roman");
-  const [titleSize, setTitleSize] = useState(14); // ✅ default 14 pt
+  const [titleSize, setTitleSize] = useState(14);
   const [bodySize, setBodySize] = useState(12);
-  const [lineSpacing, setLineSpacing] = useState(2.0); // ✅ default 2.0 spacing
+  const [lineSpacing, setLineSpacing] = useState(2.0);
 
-  const { addSection } = useMerge();
   const navigate = useNavigate();
+  const { addSection } = useMerge(); 
+ 
 
-  // 🟩 Generate Word File
+  // Generate standalone Word file
   const handleGenerate = async () => {
     if (!paragraphs.trim()) {
       alert("Please enter some content before generating!");
       return;
     }
 
-    // Build the Word document
     const doc = new Document({
       sections: [
         {
@@ -34,21 +35,18 @@ const Introduction: React.FC = () => {
             },
           },
           children: [
-            // 🟩 Title paragraph
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              spacing: { before: 0, line: 2.0 * 240, after: 160 }, // ✅ line 2.0, after 8 pt
+              spacing: { before: 0, line: lineSpacing * 240, after: 160 },
               children: [
                 new TextRun({
                   text: title,
                   bold: true,
-                  size: titleSize * 2, // Word uses half-points
+                  size: titleSize * 2,
                   font: fontFamily,
                 }),
               ],
             }),
-
-            // 🟩 Body paragraphs
             ...paragraphs
               .split(/\r?\n\s*\r?\n|[\r\n]+/)
               .filter((p) => p.trim() !== "")
@@ -56,7 +54,7 @@ const Introduction: React.FC = () => {
                 (p) =>
                   new Paragraph({
                     alignment: AlignmentType.JUSTIFIED,
-                    spacing: { before: 0, after: 160, line: 2.0 * 240 }, // ✅ 2.0 spacing
+                    spacing: { before: 0, after: 160, line: lineSpacing * 240 },
                     indent: { firstLine: 720 },
                     children: [
                       new TextRun({
@@ -76,7 +74,7 @@ const Introduction: React.FC = () => {
     saveAs(blob, `${title.replace(/\s+/g, "_")}.docx`);
   };
 
-  // 🟩 Merge this section into the global merged list
+  // Merge into global merge context
   const handleMerge = () => {
     if (!paragraphs.trim()) {
       alert("Please add some content before merging!");
@@ -101,8 +99,6 @@ const Introduction: React.FC = () => {
       setTitle={setTitle}
       paragraphs={paragraphs}
       setParagraphs={setParagraphs}
-      fontFamily={fontFamily}
-      setFontFamily={setFontFamily}
       titleSize={titleSize}
       setTitleSize={setTitleSize}
       bodySize={bodySize}

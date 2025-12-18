@@ -1,22 +1,22 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMerge } from "../../context/MergeContext"; // ✅ add this
 import { Document, Packer, Paragraph, TextRun, AlignmentType } from "docx";
 import { saveAs } from "file-saver";
 import SummaryUI from "./SummaryUI";
-
+import { useMerge } from "../../context/MergeContext"; // ✅ add merge context
+import { useFont } from "../../context/FontContext";
 const Summary: React.FC = () => {
   const [title, setTitle] = useState("SUMMARY");
   const [paragraphs, setParagraphs] = useState("");
-  const [fontFamily, setFontFamily] = useState("Times New Roman");
+  const {fontFamily}  = useFont();
   const [titleSize, setTitleSize] = useState(14);
   const [bodySize, setBodySize] = useState(12);
   const [lineSpacing, setLineSpacing] = useState(2.0);
 
-  const { addSection } = useMerge(); // ✅ use global merge
   const navigate = useNavigate();
+  const { addSection } = useMerge(); // ✅ access merge context
 
-  // 🟩 Generate Word File
+  // Generate standalone Word file
   const generateDocx = async (): Promise<void> => {
     if (!paragraphs.trim()) {
       alert("Please enter some content before generating!");
@@ -72,7 +72,7 @@ const Summary: React.FC = () => {
     saveAs(blob, `${title.replace(/\s+/g, "_")}.docx`);
   };
 
-  // 🟩 Merge into global list
+  // Merge this Summary section into the global list
   const handleMerge = () => {
     if (!paragraphs.trim()) {
       alert("Please add some content before merging!");
@@ -95,18 +95,16 @@ const Summary: React.FC = () => {
     <SummaryUI
       title={title}
       paragraphs={paragraphs}
-      fontFamily={fontFamily}
       titleSize={titleSize}
       bodySize={bodySize}
       lineSpacing={lineSpacing}
       setTitle={setTitle}
       setParagraphs={setParagraphs}
-      setFontFamily={setFontFamily}
       setTitleSize={setTitleSize}
       setBodySize={setBodySize}
       setLineSpacing={setLineSpacing}
       generateDocx={generateDocx}
-      onMerge={handleMerge} // ✅ global merge now works
+      onMerge={handleMerge} // ✅ add merge button
     />
   );
 };
